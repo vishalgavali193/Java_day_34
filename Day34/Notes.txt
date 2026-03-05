@@ -1,0 +1,221 @@
+What is Hibernate?
+
+Hibernate is a Java ORM (Object Relational Mapping) framework used to map Java objects to database tables automatically.
+
+In simple words:
+
+Java class → Database table
+
+Java object → Table row
+
+Class variables → Table columns
+
+Instead of writing SQL queries manually, Hibernate allows you to work with Java objects, and it handles the database operations internally.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+JPA criteria API
+
+
+What is JPA Criteria API?
+
+JPA Criteria API is a programmatic way to build database queries in Java instead of writing JPQL (string queries).
+
+It allows developers to create dynamic queries using Java objects and methods.
+
+👉 In simple words:
+
+Method	Query style
+SQL	"SELECT * FROM student"
+JPQL	"SELECT s FROM Student s"
+Criteria API	Java objects and methods
+
+So instead of writing query strings, you construct queries using Java code.
+
+Why Criteria API is Used
+
+Normally in JPQL, queries are written as strings.
+
+Example JPQL:
+
+Query q = entityManager.createQuery(
+"SELECT s FROM Student s WHERE s.marks > 80"
+);
+
+Problems with this:
+
+Errors found only at runtime
+
+Hard to create dynamic queries
+
+String based queries are less safe
+
+Criteria API solves this.
+
+Advantages:
+
+Type-safe queries
+
+Dynamic query building
+
+Better refactoring support
+
+No string-based queries
+
+Architecture / Components of Criteria API
+
+Main classes used in Criteria API:
+
+Component	Purpose
+CriteriaBuilder	Used to build queries
+CriteriaQuery	Represents the query
+Root	Defines entity (table)
+Predicate	Conditions like WHERE
+TypedQuery	Executes query
+
+Simple Flow:
+
+EntityManager
+     ↓
+CriteriaBuilder
+     ↓
+CriteriaQuery
+     ↓
+Root (Entity)
+     ↓
+Execute Query
+Steps to Create a Criteria Query
+
+Typical steps used in every query.
+
+Step 1: Get EntityManager
+EntityManager em = emf.createEntityManager();
+Step 2: Get CriteriaBuilder
+CriteriaBuilder cb = em.getCriteriaBuilder();
+
+This object helps create query components.
+
+Step 3: Create CriteriaQuery
+CriteriaQuery<Student> cq = cb.createQuery(Student.class);
+
+This defines what type of result we want.
+
+Step 4: Define Root (Table)
+Root<Student> root = cq.from(Student.class);
+
+This represents the Student table.
+
+Step 5: Select Data
+cq.select(root);
+
+This means:
+
+SELECT * FROM Student
+Step 6: Execute Query
+TypedQuery<Student> query = em.createQuery(cq);
+List<Student> list = query.getResultList();
+Full Example
+
+Assume we have entity Student
+
+@Entity
+public class Student {
+
+@Id
+private int id;
+private String name;
+private int marks;
+
+}
+
+Now retrieve all students.
+
+EntityManager em = emf.createEntityManager();
+
+CriteriaBuilder cb = em.getCriteriaBuilder();
+
+CriteriaQuery<Student> cq = cb.createQuery(Student.class);
+
+Root<Student> root = cq.from(Student.class);
+
+cq.select(root);
+
+TypedQuery<Student> query = em.createQuery(cq);
+
+List<Student> students = query.getResultList();
+
+Equivalent SQL:
+
+SELECT * FROM student;
+Using WHERE Condition
+
+Example: students with marks > 80
+
+CriteriaBuilder cb = em.getCriteriaBuilder();
+
+CriteriaQuery<Student> cq = cb.createQuery(Student.class);
+
+Root<Student> root = cq.from(Student.class);
+
+cq.select(root)
+  .where(cb.gt(root.get("marks"), 80));
+
+List<Student> result =
+em.createQuery(cq).getResultList();
+
+Equivalent SQL:
+
+SELECT * FROM student WHERE marks > 80;
+Multiple Conditions
+
+Example:
+
+marks > 80 AND name = 'Vishal'
+Predicate p1 = cb.gt(root.get("marks"),80);
+Predicate p2 = cb.equal(root.get("name"),"Vishal");
+
+cq.where(cb.and(p1,p2));
+ORDER BY Example
+
+Sort students by marks.
+
+cq.orderBy(cb.desc(root.get("marks")));
+
+SQL equivalent:
+
+SELECT * FROM student ORDER BY marks DESC;
+Aggregate Functions
+
+Example: count students
+
+CriteriaQuery<Long> cq = cb.createQuery(Long.class);
+
+Root<Student> root = cq.from(Student.class);
+
+cq.select(cb.count(root));
+
+Long count = em.createQuery(cq).getSingleResult();
+
+Equivalent SQL:
+
+SELECT COUNT(*) FROM student;
+Dynamic Query Example (Main Advantage)
+
+Criteria API is useful when conditions are optional.
+
+Example:
+
+Search students by name OR marks
+
+List<Predicate> conditions = new ArrayList<>();
+
+if(name != null)
+conditions.add(cb.equal(root.get("name"), name));
+
+if(marks != null)
+conditions.add(cb.gt(root.get("marks"), marks));
+
+cq.where(conditions.toArray(new Predicate[0]));
+
+This makes the query dynamic.
+
